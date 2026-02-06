@@ -1,0 +1,53 @@
+{% extends 'expenses/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Debug Budget Form</h2>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="budgetForm">
+                        {% csrf_token %}
+                        {{ form.as_p }}
+                        <button type="submit" class="btn btn-primary">Submit</button>
+                    </form>
+                    <div id="result" class="mt-4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('budgetForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    
+    fetch('', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('result').innerHTML = 
+            `<div class="alert alert-info">
+                <h4>Form Submission Result</h4>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            </div>`;
+    })
+    .catch(error => {
+        document.getElementById('result').innerHTML = 
+            `<div class="alert alert-danger">
+                <h4>Error</h4>
+                <pre>${error}</pre>
+            </div>`;
+    });
+});
+</script>
+{% endblock %}

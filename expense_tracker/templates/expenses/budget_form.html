@@ -1,0 +1,129 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}{% if form.instance.pk %}Edit{% else %}Add New{% endif %} Budget - Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h4 mb-0">
+                    <i class="fas fa-{% if form.instance.pk %}edit{% else %}plus-circle{% endif %} me-2"></i>
+                    {% if form.instance.pk %}Edit{% else %}Add New{% endif %} Budget
+                </h2>
+            </div>
+            <div class="card-body">
+                <form method="post" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.month.id_for_label }}" class="form-label">
+                                    {{ form.month.label }}
+                                    <span class="text-danger">*</span>
+                                </label>
+                                {{ form.month }}
+                                {% if form.month.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.month.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.year.id_for_label }}" class="form-label">
+                                    {{ form.year.label }}
+                                    <span class="text-danger">*</span>
+                                </label>
+                                {{ form.year }}
+                                {% if form.year.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.year.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.amount.id_for_label }}" class="form-label">
+                            {{ form.amount.label }}
+                            <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            {{ form.amount }}
+                        </div>
+                        {% if form.amount.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.amount.errors.0 }}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">
+                            Enter the total budget amount for this month.
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'expenses:budget_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i> Back to Budgets
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i> Save Budget
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add Bootstrap classes to form inputs
+    const formInputs = document.querySelectorAll('select, input[type="number"]');
+    formInputs.forEach(input => {
+        input.classList.add('form-control');
+    });
+
+    // Make month field a select
+    const monthField = document.getElementById('{{ form.month.id_for_label }}');
+    if (monthField) {
+        monthField.classList.add('form-select');
+        if (!monthField.value) {
+            monthField.value = new Date().getMonth() + 1;
+        }
+    }
+
+    // Set current year as default if year field is empty
+    const yearField = document.getElementById('{{ form.year.id_for_label }}');
+    if (yearField && !yearField.value) {
+        yearField.value = new Date().getFullYear();
+    }
+
+    // Initialize form validation
+    const forms = document.querySelectorAll('.needs-validation');
+    Array.from(forms).forEach(form => {
+        form.addEventListener('submit', event => {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    });
+});
+</script>
+{% endblock %}

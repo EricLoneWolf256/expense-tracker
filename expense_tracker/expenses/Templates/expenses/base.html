@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Expense Tracker</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {background-color: #F4F6F8; font-family: 'Inter', sans-serif;}
+    .navbar {background-color: #1A237E; box-shadow: 0 2px 4px rgba(0,0,0,0.1);}
+    .navbar-brand, .nav-link {color: white !important;}
+    .btn-primary {background-color: #009688; border: none;}
+    .btn-primary:hover {background-color: #00796B;}
+    
+    /* Currency Selector Styles */
+    #currencyForm .input-group {
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    #currencySelect {
+      background-color: #fff;
+      border: 1px solid #ced4da;
+      transition: all 0.2s ease-in-out;
+    }
+    
+    #currencySelect:focus {
+      border-color: #80bdff;
+      box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+    }
+    
+    .input-group-text {
+      background-color: #f8f9fa;
+      border: 1px solid #ced4da;
+    }
+    
+    /* Dropdown Menu */
+    .dropdown-menu {
+      border: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      border-radius: 8px;
+      padding: 0.5rem 0;
+    }
+    
+    .dropdown-item {
+      padding: 0.5rem 1.5rem;
+      color: #333;
+      transition: all 0.2s;
+    }
+    
+    .dropdown-item:hover {
+      background-color: #f8f9fa;
+      color: #1A237E;
+    }
+    
+    .dropdown-divider {
+      margin: 0.25rem 0;
+    }
+    
+    /* Alert Styling */
+    .alert {
+      border: none;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="{% url 'expenses:dashboard' %}">Expense Tracker</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto">
+        {% if user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'expenses:dashboard' %}">Dashboard</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'expenses:expense_list' %}">Expenses</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'expenses:budget_list' %}">Budgets</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'expenses:category_list' %}">Categories</a>
+          </li>
+        {% endif %}
+      </ul>
+      
+      <ul class="navbar-nav ms-auto align-items-center">
+        {% if user.is_authenticated %}
+          <!-- Currency Selector -->
+          <li class="nav-item me-3">
+            <form id="currencyForm" action="{% url 'expenses:update_currency' %}" method="post" class="d-flex align-items-center">
+              {% csrf_token %}
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light text-dark border-end-0">
+                  <i class="fas fa-money-bill-wave"></i>
+                </span>
+                <select name="currency" id="currencySelect" class="form-select form-select-sm" style="width: auto; min-width: 180px;">
+                  <optgroup label="Major Currencies">
+                    <option value="USD" {% if user.profile.currency == 'USD' %}selected{% endif %}>US Dollar ($)</option>
+                    <option value="EUR" {% if user.profile.currency == 'EUR' %}selected{% endif %}>Euro (€)</option>
+                    <option value="GBP" {% if user.profile.currency == 'GBP' %}selected{% endif %}>British Pound (£)</option>
+                  </optgroup>
+                  
+                  <optgroup label="East Africa">
+                    <option value="KES" {% if user.profile.currency == 'KES' %}selected{% endif %}>Kenyan Shilling (KSh)</option>
+                    <option value="TZS" {% if user.profile.currency == 'TZS' %}selected{% endif %}>Tanzanian Shilling (TSh)</option>
+                    <option value="UGX" {% if user.profile.currency == 'UGX' %}selected{% endif %}>Ugandan Shilling (USh)</option>
+                    <option value="RWF" {% if user.profile.currency == 'RWF' %}selected{% endif %}>Rwandan Franc (RF)</option>
+                    <option value="BIF" {% if user.profile.currency == 'BIF' %}selected{% endif %}>Burundian Franc (FBu)</option>
+                    <option value="SSP" {% if user.profile.currency == 'SSP' %}selected{% endif %}>South Sudanese Pound (£)</option>
+                  </optgroup>
+                  
+                  <optgroup label="West Africa">
+                    <option value="NGN" {% if user.profile.currency == 'NGN' %}selected{% endif %}>Nigerian Naira (₦)</option>
+                    <option value="GHS" {% if user.profile.currency == 'GHS' %}selected{% endif %}>Ghanaian Cedi (GH₵)</option>
+                    <option value="XOF" {% if user.profile.currency == 'XOF' %}selected{% endif %}>West African CFA (CFA)</option>
+                    <option value="XAF" {% if user.profile.currency == 'XAF' %}selected{% endif %}>Central African CFA (FCFA)</option>
+                  </optgroup>
+                  
+                  <optgroup label="Southern Africa">
+                    <option value="ZAR" {% if user.profile.currency == 'ZAR' %}selected{% endif %}>South African Rand (R)</option>
+                    <option value="BWP" {% if user.profile.currency == 'BWP' %}selected{% endif %}>Botswana Pula (P)</option>
+                    <option value="NAD" {% if user.profile.currency == 'NAD' %}selected{% endif %}>Namibian Dollar (N$)</option>
+                    <option value="ZMW" {% if user.profile.currency == 'ZMW' %}selected{% endif %}>Zambian Kwacha (K)</option>
+                    <option value="MZN" {% if user.profile.currency == 'MZN' %}selected{% endif %}>Mozambican Metical (MT)</option>
+                    <option value="MUR" {% if user.profile.currency == 'MUR' %}selected{% endif %}>Mauritian Rupee (₨)</option>
+                  </optgroup>
+                  
+                  <optgroup label="North Africa">
+                    <option value="EGP" {% if user.profile.currency == 'EGP' %}selected{% endif %}>Egyptian Pound (E£)</option>
+                    <option value="MAD" {% if user.profile.currency == 'MAD' %}selected{% endif %}>Moroccan Dirham (MAD)</option>
+                    <option value="DZD" {% if user.profile.currency == 'DZD' %}selected{% endif %}>Algerian Dinar (د.ج)</option>
+                    <option value="TND" {% if user.profile.currency == 'TND' %}selected{% endif %}>Tunisian Dinar (د.ت)</option>
+                    <option value="LYD" {% if user.profile.currency == 'LYD' %}selected{% endif %}>Libyan Dinar (ل.د)</option>
+                  </optgroup>
+                  
+                  <optgroup label="Other African Currencies">
+                    <option value="ETB" {% if user.profile.currency == 'ETB' %}selected{% endif %}>Ethiopian Birr (Br)</option>
+                    <option value="SDG" {% if user.profile.currency == 'SDG' %}selected{% endif %}>Sudanese Pound (ج.س)</option>
+                    <option value="SOS" {% if user.profile.currency == 'SOS' %}selected{% endif %}>Somali Shilling (Sh.So.)</option>
+                    <option value="MGA" {% if user.profile.currency == 'MGA' %}selected{% endif %}>Malagasy Ariary (Ar)</option>
+                    <option value="GMD" {% if user.profile.currency == 'GMD' %}selected{% endif %}>Gambian Dalasi (D)</option>
+                    <option value="GNF" {% if user.profile.currency == 'GNF' %}selected{% endif %}>Guinean Franc (FG)</option>
+                    <option value="LRD" {% if user.profile.currency == 'LRD' %}selected{% endif %}>Liberian Dollar (L$)</option>
+                    <option value="SLL" {% if user.profile.currency == 'SLL' %}selected{% endif %}>Sierra Leonean Leone (Le)</option>
+                  </optgroup>
+                  
+                  <optgroup label="Other Major Currencies">
+                    <option value="AUD" {% if user.profile.currency == 'AUD' %}selected{% endif %}>Australian Dollar (A$)</option>
+                    <option value="CAD" {% if user.profile.currency == 'CAD' %}selected{% endif %}>Canadian Dollar (C$)</option>
+                    <option value="CHF" {% if user.profile.currency == 'CHF' %}selected{% endif %}>Swiss Franc (CHF)</option>
+                    <option value="CNY" {% if user.profile.currency == 'CNY' %}selected{% endif %}>Chinese Yuan (¥)</option>
+                    <option value="INR" {% if user.profile.currency == 'INR' %}selected{% endif %}>Indian Rupee (₹)</option>
+                    <option value="JPY" {% if user.profile.currency == 'JPY' %}selected{% endif %}>Japanese Yen (¥)</option>
+                    <option value="MXN" {% if user.profile.currency == 'MXN' %}selected{% endif %}>Mexican Peso (MXN$)</option>
+                  </optgroup>
+                </select>
+              </div>
+            </form>
+          </li>
+          <!-- User Dropdown -->
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-user me-1"></i> {{ user.username }}
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                <li><a class="dropdown-item" href="{% url 'expenses:expense_create' %}"><i class="fas fa-plus me-2"></i>Add Expense</a></li>
+                <li><a class="dropdown-item" href="{% url 'expenses:budget_list' %}"><i class="fas fa-wallet me-2"></i>Budgets</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="#"><i class="fas fa-file-export me-2"></i>Export Data</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+              </ul>
+            </li>
+        {% else %}
+          <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Login</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+  <div class="container mt-4">{% block content %}{% endblock %}</div>
+  
+  <!-- Add this just before the closing body tag -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Custom JavaScript for the application -->
+  <script src="{% static 'expenses/js/dashboard.js' %}"></script>
+  <script>
+    // Main initialization when DOM is loaded
+    document.addEventListener('DOMContentLoaded', function() {
+      // Initialize all tooltips
+      const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+      tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+      });
+
+      // Handle currency selection change with AJAX
+      const currencySelect = document.getElementById('currencySelect');
+      const currencyForm = document.getElementById('currencyForm');
+      
+      if (currencySelect && currencyForm) {
+        currencySelect.addEventListener('change', function() {
+          const formData = new FormData(currencyForm);
+          
+          // Show loading state
+          const originalButton = currencyForm.querySelector('button[type="submit"]');
+          const originalHtml = originalButton ? originalButton.innerHTML : '';
+          
+          if (originalButton) {
+            originalButton.disabled = true;
+            originalButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+          }
+          
+          // Submit the form via AJAX
+          fetch(currencyForm.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            credentials: 'same-origin'
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data.status === 'success') {
+              showAlert('Currency updated successfully!', 'success');
+              // Reload the page to update all currency displays
+              setTimeout(() => window.location.reload(), 1000);
+            } else {
+              throw new Error(data.message || 'Failed to update currency');
+            }
+          })
+          .catch(error => {
+            console.error('Error:', error);
+            showAlert(error.message || 'Failed to update currency. Please try again.', 'danger');
+            if (originalButton) {
+              originalButton.disabled = false;
+              originalButton.innerHTML = originalHtml;
+            }
+          });
+        });
+      }
+
+      // Handle all form submissions with AJAX
+      document.querySelectorAll('form:not([data-no-ajax])').forEach(form => {
+        form.addEventListener('submit', function(e) {
+          // Skip if already handling or method is GET
+          if (form.dataset.submitting || form.method.toLowerCase() === 'get') return;
+          
+          e.preventDefault();
+          form.dataset.submitting = true;
+          
+          // Show loading state on submit buttons
+          const submitButtons = form.querySelectorAll('button[type="submit"]');
+          const originalButtons = Array.from(submitButtons).map(btn => ({
+            element: btn,
+            html: btn.innerHTML,
+            disabled: btn.disabled
+          }));
+          
+          submitButtons.forEach(btn => {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
+          });
+          
+          // Get form data
+          const formData = new FormData(form);
+          const url = form.action;
+          const method = form.method;
+          
+          // Submit the form via AJAX
+          fetch(url, {
+            method: method,
+            body: formData,
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            credentials: 'same-origin'
+          })
+          .then(response => {
+            if (response.redirected) {
+              window.location.href = response.url;
+              return {};
+            }
+            return response.json().catch(() => ({}));
+          })
+          .then(data => {
+            if (data.redirect) {
+              window.location.href = data.redirect;
+            } else if (data.success) {
+              showAlert(data.message || 'Operation completed successfully!', 'success');
+              if (data.reload) {
+                setTimeout(() => window.location.reload(), 1500);
+              }
+            } else if (data.error) {
+              throw new Error(data.error);
+            }
+          })
+          .catch(error => {
+            console.error('Error:', error);
+            showAlert(error.message || 'An error occurred. Please try again.', 'danger');
+          })
+          .finally(() => {
+            // Reset form buttons
+            originalButtons.forEach(btn => {
+              btn.element.disabled = btn.disabled;
+              btn.element.innerHTML = btn.html;
+            });
+            form.dataset.submitting = false;
+          });
+        });
+      });
+
+      // Handle all delete buttons with confirmation
+      document.querySelectorAll('[data-delete-url]').forEach(button => {
+        button.addEventListener('click', function(e) {
+          e.preventDefault();
+          const url = this.dataset.deleteUrl;
+          const message = this.dataset.confirmMessage || 'Are you sure you want to delete this item?';
+          
+          if (confirm(message)) {
+            fetch(url, {
+              method: 'POST',
+              headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+              },
+              credentials: 'same-origin'
+            })
+            .then(response => response.json())
+            .then(data => {
+              if (data.success) {
+                showAlert(data.message || 'Item deleted successfully!', 'success');
+                if (data.redirect) {
+                  window.location.href = data.redirect;
+                } else if (this.closest('tr')) {
+                  this.closest('tr').remove();
+                } else if (this.closest('.card')) {
+                  this.closest('.card').remove();
+                } else if (data.reload) {
+                  setTimeout(() => window.location.reload(), 1500);
+                }
+              } else {
+                throw new Error(data.error || 'Failed to delete item');
+              }
+            })
+            .catch(error => {
+              console.error('Error:', error);
+              showAlert(error.message || 'Failed to delete item. Please try again.', 'danger');
+            });
+          }
+        });
+      });
+
+      // Function to show alert messages
+      function showAlert(message, type = 'info') {
+        // Remove any existing alerts
+        const existingAlerts = document.querySelectorAll('.alert:not(.permanent)');
+        existingAlerts.forEach(alert => {
+          const bsAlert = bootstrap.Alert.getInstance(alert);
+          if (bsAlert) bsAlert.close();
+          else alert.remove();
+        });
+        
+        // Create new alert
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+        alertDiv.role = 'alert';
+        alertDiv.style.position = 'fixed';
+        alertDiv.style.top = '20px';
+        alertDiv.style.right = '20px';
+        alertDiv.style.zIndex = '9999';
+        alertDiv.style.minWidth = '300px';
+        alertDiv.innerHTML = `
+          <div class="d-flex align-items-center">
+            <i class="${getAlertIcon(type)} me-2"></i>
+            <div>${message}</div>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        `;
+        
+        document.body.appendChild(alertDiv);
+        
+        // Initialize Bootstrap alert
+        const bsAlert = new bootstrap.Alert(alertDiv);
+        
+        // Auto-dismiss after 5 seconds if not permanent
+        if (!alertDiv.classList.contains('permanent')) {
+          setTimeout(() => {
+            if (document.body.contains(alertDiv)) {
+              bsAlert.close();
+            }
+          }, 5000);
+        }
+        
+        return bsAlert;
+      }
+      
+      // Helper function to get icon for alert type
+      function getAlertIcon(type) {
+        const icons = {
+          'success': 'fas fa-check-circle',
+          'danger': 'fas fa-exclamation-circle',
+          'warning': 'fas fa-exclamation-triangle',
+          'info': 'fas fa-info-circle'
+        };
+        return icons[type] || 'fas fa-info-circle';
+      }
+    });
+  });
+    // Make showAlert globally available
+    window.showAlert = function(message, type = 'info') {
+      const alertDiv = document.createElement('div');
+      alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+      alertDiv.role = 'alert';
+      alertDiv.style.position = 'fixed';
+      alertDiv.style.top = '20px';
+      alertDiv.style.right = '20px';
+      alertDiv.style.zIndex = '9999';
+      alertDiv.style.minWidth = '300px';
+      alertDiv.innerHTML = `
+        <div class="d-flex align-items-center">
+          <i class="${window.getAlertIcon ? window.getAlertIcon(type) : 'fas fa-info-circle'} me-2"></i>
+          <div>${message}</div>
+          <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      `;
+      
+      document.body.appendChild(alertDiv);
+      const bsAlert = new bootstrap.Alert(alertDiv);
+      
+      if (!alertDiv.classList.contains('permanent')) {
+        setTimeout(() => {
+          if (document.body.contains(alertDiv)) {
+            bsAlert.close();
+          }
+        }, 5000);
+      }
+      
+      return bsAlert;
+    };
+    
+    // Make getAlertIcon globally available
+    window.getAlertIcon = function(type) {
+      const icons = {
+        'success': 'fas fa-check-circle',
+        'danger': 'fas fa-exclamation-circle',
+        'warning': 'fas fa-exclamation-triangle',
+        'info': 'fas fa-info-circle'
+      };
+      return icons[type] || 'fas fa-info-circle';
+    };
+  </script>
+</body>
+</html>

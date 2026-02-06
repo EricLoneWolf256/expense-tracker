@@ -1,0 +1,178 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}{% if form.instance.pk %}Edit{% else %}Add New{% endif %} Category - Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h4 mb-0">
+                    <i class="fas fa-{% if form.instance.pk %}edit{% else %}plus-circle{% endif %} me-2"></i>
+                    {% if form.instance.pk %}Edit Category{% else %}Add New Category{% endif %}
+                </h2>
+            </div>
+            <div class="card-body">
+                <form method="post" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label for="{{ form.name.id_for_label }}" class="form-label">
+                                {{ form.name.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.name.errors.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Enter a name for this category (e.g., Groceries, Rent, Transportation)</div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label for="{{ form.color.id_for_label }}" class="form-label">
+                                {{ form.color.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                {{ form.color }}
+                                <span class="input-group-text p-0 border-0">
+                                    <span class="color-preview ms-2" style="display: inline-block; width: 24px; height: 24px; border-radius: 4px; background-color: {{ form.color.value|default:'#6c757d' }}"></span>
+                                </span>
+                            </div>
+                            {% if form.color.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.color.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            {{ form.description.label }}
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.description.errors.0 }}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Optional description for this category</div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="{{ form.icon.id_for_label }}" class="form-label">
+                                {{ form.icon.label }}
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="{{ form.icon.value|default:'fas fa-tag' }}" id="icon-preview"></i></span>
+                                {{ form.icon }}
+                            </div>
+                            {% if form.icon.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.icon.errors.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                Use <a href="https://fontawesome.com/icons" target="_blank">Font Awesome</a> icon classes (e.g., fas fa-utensils)
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check form-switch mb-3">
+                                {{ form.is_active }}
+                                <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                                    {{ form.is_active.label }}
+                                </label>
+                                {% if form.is_active.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.is_active.errors.0 }}
+                                    </div>
+                                {% endif %}
+                                <div class="form-text">
+                                    Inactive categories won't be available for new expenses
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% if form.instance.pk %}{% url 'expenses:category_detail' form.instance.pk %}{% else %}{% url 'expenses:category_list' %}{% endif %}" 
+                           class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i> Save Category
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Custom color picker styling */
+    .form-select-color {
+        padding-left: 2.5rem;
+    }
+    .color-option {
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 0.25rem;
+        display: inline-block;
+        margin-right: 0.5rem;
+        vertical-align: middle;
+        border: 1px solid #dee2e6;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Update color preview when color changes
+        const colorSelect = document.getElementById('{{ form.color.id_for_label }}');
+        const colorPreview = document.querySelector('.color-preview');
+        
+        if (colorSelect && colorPreview) {
+            colorSelect.addEventListener('change', function() {
+                const selectedOption = this.options[this.selectedIndex];
+                const color = selectedOption.value || '#6c757d';
+                colorPreview.style.backgroundColor = color;
+            });
+        }
+        
+        // Update icon preview when icon input changes
+        const iconInput = document.getElementById('{{ form.icon.id_for_label }}');
+        const iconPreview = document.getElementById('icon-preview');
+        
+        if (iconInput && iconPreview) {
+            iconInput.addEventListener('input', function() {
+                const iconClass = this.value.trim() || 'fas fa-tag';
+                iconPreview.className = iconClass;
+            });
+        }
+        
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}{% if form.instance.pk %}Edit Expense{% else %}Add New Expense{% endif %} - Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="h4 mb-0">
+                    <i class="fas fa-{% if form.instance.pk %}edit{% else %}plus-circle{% endif %} me-2"></i>
+                    {% if form.instance.pk %}Edit Expense{% else %}Add New Expense{% endif %}
+                </h2>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="row mb-3">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.amount.id_for_label }}" class="form-label">
+                                {{ form.amount.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">{{ user.profile.currency|default:'$' }}</span>
+                                {{ form.amount }}
+                            </div>
+                            {% if form.amount.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.amount.errors.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Enter the expense amount</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.date.id_for_label }}" class="form-label">
+                                {{ form.date.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            {{ form.date }}
+                            {% if form.date.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.date.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            {{ form.description.label }}
+                            <span class="text-danger">*</span>
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.description.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.category.id_for_label }}" class="form-label">
+                                {{ form.category.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            {{ form.category }}
+                            {% if form.category.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.category.errors.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                <a href="{% url 'expenses:category_create' %}" class="text-decoration-none">
+                                    <i class="fas fa-plus-circle"></i> Add new category
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.payment_method.id_for_label }}" class="form-label">
+                                {{ form.payment_method.label }}
+                            </label>
+                            {{ form.payment_method }}
+                            {% if form.payment_method.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.payment_method.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.notes.id_for_label }}" class="form-label">
+                            {{ form.notes.label }}
+                        </label>
+                        {{ form.notes }}
+                        {% if form.notes.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.notes.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <div class="form-check form-switch">
+                                {{ form.is_recurring }}
+                                <label class="form-check-label" for="{{ form.is_recurring.id_for_label }}">
+                                    {{ form.is_recurring.label }}
+                                </label>
+                            </div>
+                            {% if form.is_recurring.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.is_recurring.errors.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                Check if this is a recurring expense
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3" id="recurrence-frequency" style="display: none;">
+                            <label for="{{ form.recurrence_frequency.id_for_label }}" class="form-label">
+                                {{ form.recurrence_frequency.label }}
+                            </label>
+                            {{ form.recurrence_frequency }}
+                            {% if form.recurrence_frequency.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.recurrence_frequency.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'expenses:expense_list' %}" 
+                           class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i> Save Expense
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Show/hide recurrence frequency based on is_recurring checkbox
+    document.addEventListener('DOMContentLoaded', function() {
+        const isRecurringCheckbox = document.getElementById('{{ form.is_recurring.id_for_label }}');
+        const recurrenceFrequencyField = document.getElementById('recurrence-frequency');
+        
+        function toggleRecurrenceFrequency() {
+            if (isRecurringCheckbox.checked) {
+                recurrenceFrequencyField.style.display = 'block';
+            } else {
+                recurrenceFrequencyField.style.display = 'none';
+            }
+        }
+        
+        // Initial check
+        toggleRecurrenceFrequency();
+        
+        // Add event listener
+        isRecurringCheckbox.addEventListener('change', toggleRecurrenceFrequency);
+    });
+</script>
+{% endblock %}

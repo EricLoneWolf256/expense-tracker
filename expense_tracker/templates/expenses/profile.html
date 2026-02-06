@@ -1,0 +1,461 @@
+{% extends 'expenses/base.html' %}
+{% load static %}
+
+{% block title %}Profile - Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Sidebar -->
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <div class="position-relative d-inline-block">
+                        <img id="profileImage" 
+                             src="{% if user.profile.profile_picture %}{{ user.profile.profile_picture.url }}{% else %}{% static 'img/default-avatar.png' %}{% endif %}" 
+                             class="rounded-circle border" 
+                             width="150" 
+                             height="150"
+                             alt="Profile Picture"
+                             style="object-fit: cover;">
+                        <form id="profilePictureForm" method="post" enctype="multipart/form-data" action="{% url 'profile' %}" class="position-absolute bottom-0 end-0">
+                            {% csrf_token %}
+                            <label for="id_profile_picture" class="btn btn-sm btn-primary rounded-circle m-0" style="cursor: pointer;">
+                                <i class="fas fa-camera"></i>
+                                <input type="file" 
+                                       id="id_profile_picture" 
+                                       name="profile_picture" 
+                                       accept="image/*" 
+                                       style="display: none;"
+                                       onchange="document.getElementById('profilePictureForm').submit()">
+                            </label>
+                        </form>
+                    </div>
+                </div>
+                <h4 class="mb-1">{{ user.get_full_name|default:user.username }}</h4>
+                <p class="text-muted mb-3">{{ user.email }}</p>
+                <p class="mb-0">
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    Member since {{ user.date_joined|date:"F Y" }}
+                </p>
+                <hr>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="mb-0">{{ total_expenses|default:0|floatformat:2 }}</h5>
+                        <small class="text-muted">Total Spent</small>
+                    </div>
+                    <div>
+                        <h5 class="mb-0">{{ expenses_count|default:0 }}</h5>
+                        <small class="text-muted">Transactions</small>
+                    </div>
+                    <div>
+                        <h5 class="mb-0">{{ categories_count|default:0 }}</h5>
+                        <small class="text-muted">Categories</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0">Account Settings</h6>
+            </div>
+            <div class="list-group list-group-flush">
+                <a href="#personalInfo" 
+                   class="list-group-item list-group-item-action active" 
+                   data-bs-toggle="tab" 
+                   role="tab">
+                    <i class="fas fa-user-edit me-2"></i>Edit Profile
+                </a>
+                <a href="#changePassword" 
+                   class="list-group-item list-group-item-action" 
+                   data-bs-toggle="tab" 
+                   role="tab">
+                    <i class="fas fa-key me-2"></i>Change Password
+                </a>
+                <a href="#notifications" 
+                   class="list-group-item list-group-item-action" 
+                   data-bs-toggle="tab" 
+                   role="tab">
+                    <i class="fas fa-bell me-2"></i>Notifications
+                </a>
+                <a href="#privacy" 
+                   class="list-group-item list-group-item-action" 
+                   data-bs-toggle="tab" 
+                   role="tab">
+                    <i class="fas fa-shield-alt me-2"></i>Privacy & Security
+                </a>
+                <a href="#deleteAccount" 
+                   class="list-group-item list-group-item-action text-danger" 
+                   data-bs-toggle="tab" 
+                   role="tab">
+                    <i class="fas fa-trash-alt me-2"></i>Delete Account
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Content -->
+    <div class="col-lg-8">
+        <div class="tab-content">
+            <!-- Personal Info Tab -->
+            <div class="tab-pane fade show active" id="personalInfo" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Personal Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" enctype="multipart/form-data" id="profileForm">
+                            {% csrf_token %}
+                            <div class="row mb-3">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">First Name</label>
+                                    <input type="text" class="form-control" name="first_name" 
+                                           value="{{ user.first_name }}">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Last Name</label>
+                                    <input type="text" class="form-control" name="last_name" 
+                                           value="{{ user.last_name }}">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" value="{{ user.email }}" readonly>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" name="phone" 
+                                       value="{{ user.profile.phone|default:'' }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Address</label>
+                                <textarea class="form-control" name="address" rows="3">{{ user.profile.address|default:'' }}</textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="{{ profile_form.currency.id_for_label }}" class="form-label">{{ profile_form.currency.label }}</label>
+                                {{ profile_form.currency }}
+                                {% if profile_form.currency.help_text %}
+                                    <small class="form-text text-muted">{{ profile_form.currency.help_text }}</small>
+                                {% endif %}
+                                {% if profile_form.currency.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ profile_form.currency.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Change Password Tab -->
+            <div class="tab-pane fade" id="changePassword" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Change Password</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" action="{% url 'password_change' %}" id="passwordForm">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label">Current Password</label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" name="old_password" required>
+                                    <button class="btn btn-outline-secondary toggle-password" type="button" toggle="#passwordForm input[name='old_password']">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">New Password</label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" name="new_password1" required>
+                                    <button class="btn btn-outline-secondary toggle-password" type="button" toggle="#passwordForm input[name='new_password1']">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text">
+                                    Your password must be at least 8 characters long and contain at least one letter and one number.
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Confirm New Password</label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" name="new_password2" required>
+                                    <button class="btn btn-outline-secondary toggle-password" type="button" toggle="#passwordForm input[name='new_password2']">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Update Password</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notifications Tab -->
+            <div class="tab-pane fade" id="notifications" role="tabpanel">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Notification Settings</h5>
+                        <button class="btn btn-sm btn-outline-primary">Save Changes</button>
+                    </div>
+                    <div class="card-body">
+                        <form>
+                            <h6 class="mb-3">Email Notifications</h6>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="emailTransaction" checked>
+                                <label class="form-check-label" for="emailTransaction">
+                                    New transactions
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="emailBudget" checked>
+                                <label class="form-check-label" for="emailBudget">
+                                    Budget alerts
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-4">
+                                <input class="form-check-input" type="checkbox" id="emailNewsletter" checked>
+                                <label class="form-check-label" for="emailNewsletter">
+                                    Weekly reports
+                                </label>
+                            </div>
+
+                            <h6 class="mb-3">Push Notifications</h6>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="pushTransaction" checked>
+                                <label class="form-check-label" for="pushTransaction">
+                                    New transactions
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="pushBudget" checked>
+                                <label class="form-check-label" for="pushBudget">
+                                    Budget alerts
+                                </label>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Privacy & Security Tab -->
+            <div class="tab-pane fade" id="privacy" role="tabpanel">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Privacy & Security</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-4">
+                            <h6>Data Privacy</h6>
+                            <p class="text-muted">
+                                We take your privacy seriously. Your data is encrypted and stored securely. 
+                                We will never share your personal information with third parties without your consent.
+                            </p>
+                            <a href="#" class="btn btn-sm btn-outline-primary">View Privacy Policy</a>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h6>Security</h6>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <h6 class="mb-0">Two-Factor Authentication</h6>
+                                    <p class="text-muted mb-0 small">Add an extra layer of security to your account</p>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="twoFactorAuth">
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0">Login Notifications</h6>
+                                    <p class="text-muted mb-0 small">Get notified when there's a new login to your account</p>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="loginNotifications" checked>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <h6>Active Sessions</h6>
+                            <div class="list-group">
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas fa-desktop fa-2x text-muted me-3"></i>
+                                                <div>
+                                                    <h6 class="mb-0">Windows 10 • Chrome</h6>
+                                                    <small class="text-muted">New York, USA • Just now</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-sm btn-outline-danger">Sign out</button>
+                                    </div>
+                                </div>
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas fa-mobile-alt fa-2x text-muted me-3"></i>
+                                                <div>
+                                                    <h6 class="mb-0">iOS 15 • Safari</h6>
+                                                    <small class="text-muted">San Francisco, USA • 2 hours ago</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-sm btn-outline-danger">Sign out</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Delete Account Tab -->
+            <div class="tab-pane fade" id="deleteAccount" role="tabpanel">
+                <div class="card border-danger">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="mb-0">Delete Account</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-danger">
+                            <h5><i class="fas fa-exclamation-triangle me-2"></i>Warning</h5>
+                            <p class="mb-0">
+                                Deleting your account will permanently remove all your data including transactions, 
+                                budgets, and preferences. This action cannot be undone.
+                            </p>
+                        </div>
+                        <form method="post" action="{% url 'delete_account' %}" id="deleteAccountForm">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="confirmDelete" class="form-label">
+                                    To confirm, type <strong>DELETE</strong> in the box below
+                                </label>
+                                <input type="text" class="form-control" id="confirmDelete" name="confirm" required>
+                            </div>
+                            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
+                                Delete My Account
+                            </button>
+                            
+                            <!-- Delete Account Modal -->
+                            <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header border-0">
+                                            <h5 class="modal-title text-danger">
+                                                <i class="fas fa-exclamation-circle me-2"></i>Confirm Deletion
+                                            </h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently lost.</p>
+                                            <p class="mb-0">
+                                                <strong>Note:</strong> This will log you out immediately and you won't be able to recover your account.
+                                            </p>
+                                        </div>
+                                        <div class="modal-footer border-0">
+                                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-danger">Yes, Delete My Account</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Change Picture Modal -->
+<div class="modal fade" id="changePictureModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Change Profile Picture</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="profilePictureForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="text-center mb-3">
+                        <div id="imagePreview" class="mb-3">
+                            <img src="{{ user.profile.image.url|default:'/static/img/default-avatar.png' }}" 
+                                 class="img-fluid rounded-circle border" 
+                                 width="200" 
+                                 height="200"
+                                 alt="Profile Preview">
+                        </div>
+                        <div class="custom-file">
+                            <input type="file" class="custom-file-input" id="profileImage" name="image" accept="image/*">
+                            <label class="btn btn-primary" for="profileImage">
+                                <i class="fas fa-upload me-2"></i>Choose Image
+                            </label>
+                            <div class="form-text">JPG, GIF or PNG. Max size 2MB</div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize tab functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        // Show first tab by default
+        const firstTab = document.querySelector('.list-group-item[data-bs-toggle="tab"]');
+        if (firstTab) {
+            new bootstrap.Tab(firstTab).show();
+        }
+        
+        // Handle tab click to update active state
+        document.querySelectorAll('.list-group-item[data-bs-toggle="tab"]').forEach(tabEl => {
+            tabEl.addEventListener('click', function(e) {
+                e.preventDefault();
+                const tab = new bootstrap.Tab(this);
+                tab.show();
+                
+                // Update active state
+                document.querySelectorAll('.list-group-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                this.classList.add('active');
+            });
+        });
+        
+        // Handle delete account confirmation
+        const deleteForm = document.getElementById('deleteAccountForm');
+        const confirmInput = document.getElementById('confirmDelete');
+        const deleteButton = deleteForm?.querySelector('button[type="submit"]');
+        
+        if (deleteForm && confirmInput && deleteButton) {
+            confirmInput.addEventListener('input', function() {
+                deleteButton.disabled = this.value.trim().toUpperCase() !== 'DELETE';
+            });
+            
+            // Clear the input when modal is hidden
+            const modal = document.getElementById('deleteAccountModal');
+            if (modal) {
+                modal.addEventListener('hidden.bs.modal', function() {
+                    confirmInput.value = '';
+                    deleteButton.disabled = true;
+                });
+            }
+        }
+    });
+</script>
+{% endblock %}

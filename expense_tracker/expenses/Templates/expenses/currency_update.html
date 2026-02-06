@@ -1,0 +1,30 @@
+{% extends 'expenses/base.html' %}
+
+{% block title %}Update Currency - Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Update Currency Preference</h3>
+                </div>
+                <div class="card-body">
+                    <form method="post" class="form">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="id_currency" class="form-label">Select Currency:</label>
+                            {{ form.currency }}
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Update Currency</button>
+                            <a href="{% url 'expenses:dashboard' %}" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

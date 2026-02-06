@@ -1,0 +1,278 @@
+{% extends 'expenses/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="mb-0">
+                        {% if form.instance.pk %}
+                            Edit Expense
+                        {% else %}
+                            Add New Expense
+                        {% endif %}
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <form id="expense-form" method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger" role="alert">
+                                {% for error in form.non_field_errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        
+                        <div class="form-fields">
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="id_payment_method" class="form-label">Payment Method</label>
+                                {{ form.payment_method }}
+                                {% if form.payment_method.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.payment_method.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="id_receipt" class="form-label">Receipt (Optional)</label>
+                                {{ form.receipt }}
+                                {% if form.receipt.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.receipt.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            {{ form.is_recurring }}
+                            <label class="form-check-label" for="id_is_recurring">This is a recurring expense</label>
+                            {% if form.is_recurring.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.is_recurring.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3" id="recurring-period-container" style="display: none;">
+                            <label for="id_recurring_period" class="form-label">Recurring Period</label>
+                            {{ form.recurring_period }}
+                            {% if form.recurring_period.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.recurring_period.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        </div> <!-- Close form-fields div -->
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% if form.instance.pk %}{% url 'expenses:expense_detail' form.instance.pk %}{% else %}{% url 'expenses:expense_list' %}{% endif %}" 
+                               class="btn btn-secondary me-md-2">
+                                <i class="fas fa-times me-1"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary" id="submit-btn">
+                                <i class="fas fa-save me-1"></i>
+                                {% if form.instance.pk %}Update{% else %}Add{% endif %} Expense
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Show/hide recurring period field based on is_recurring checkbox
+document.addEventListener('DOMContentLoaded', function() {
+    const isRecurringCheckbox = document.getElementById('id_is_recurring');
+    const recurringPeriodContainer = document.getElementById('recurring-period-container');
+    const recurringPeriodSelect = document.getElementById('id_recurring_period');
+    const form = document.getElementById('expense-form');
+    const submitBtn = document.getElementById('submit-btn');
+
+    // Toggle recurring period field
+    function toggleRecurringPeriod() {
+        if (isRecurringCheckbox.checked) {
+            recurringPeriodContainer.style.display = 'block';
+            if (recurringPeriodSelect) recurringPeriodSelect.disabled = false;
+        } else if (recurringPeriodContainer && recurringPeriodSelect) {
+            recurringPeriodContainer.style.display = 'none';
+            recurringPeriodSelect.disabled = true;
+        }
+    }
+
+    // Initial state
+    if (isRecurringCheckbox) {
+        toggleRecurringPeriod();
+        isRecurringCheckbox.addEventListener('change', toggleRecurringPeriod);
+    }
+
+    // Handle form submission
+    if (form) {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Disable submit button and show loading state
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
+            }
+            
+            try {
+                const formData = new FormData(form);
+                
+                // Add CSRF token
+                const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': csrftoken
+                    },
+                    credentials: 'same-origin'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Show success message
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alert alert-success alert-dismissible fade show';
+                    alertDiv.role = 'alert';
+                    alertDiv.innerHTML = `
+                        <i class="fas fa-check-circle me-2"></i>
+                        ${data.message || 'Expense saved successfully!'}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    `;
+                    
+                    // Insert alert before the form
+                    form.parentNode.insertBefore(alertDiv, form);
+                    
+                    // Redirect after a short delay
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url || '{% url 'expenses:dashboard' %}';
+                    }, 1500);
+                } else {
+                    // Show error message
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+                    alertDiv.role = 'alert';
+                    alertDiv.innerHTML = `
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        ${data.message || 'Error saving expense. Please check the form and try again.'}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    `;
+                    
+                    // Insert alert before the form
+                    form.parentNode.insertBefore(alertDiv, form);
+                    
+                    // Re-enable submit button
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-save me-1"></i> Save';
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                
+                // Show error message
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+                alertDiv.role = 'alert';
+                alertDiv.innerHTML = `
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    An error occurred while saving the expense. Please try again.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                `;
+                
+                // Insert alert before the form
+                if (form && form.parentNode) {
+                    form.parentNode.insertBefore(alertDiv, form);
+                }
+                
+                // Re-enable submit button
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-save me-1"></i> Save';
+                }
+            }
+        });
+    }
+    }
+
+    // Enable Bootstrap form validation and handle form submission
+    (function() {
+        'use strict';
+        
+        // Fetch all the forms we want to apply custom Bootstrap validation styles to
+        var forms = document.querySelectorAll('.needs-validation');
+        
+        // Loop over them and prevent submission
+        Array.prototype.slice.call(forms).forEach(function(form) {
+            form.addEventListener('submit', function(event) {
+                // Prevent the default form submission
+                event.preventDefault();
+                event.stopPropagation();
+                
+                // Check if form is valid
+                if (!form.checkValidity()) {
+                    form.classList.add('was-validated');
+                    return;
+                }
+                
+                // Get the form data
+                const formData = new FormData(form);
+                
+                // Add CSRF token
+                const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                
+                // Submit the form via AJAX
+                fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': csrftoken
+                    },
+                    credentials: 'same-origin'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Show success message
+                        if (data.message) {
+                            alert(data.message);
+                        }
+                        // Redirect to success URL
+                        window.location.href = data.redirect_url || '{% url "expenses:dashboard" %}';
+                    } else {
+                        // Show error message
+                        if (data.message) {
+                            alert('Error: ' + data.message);
+                        } else {
+                            alert('An error occurred. Please try again.');
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred. Please check the console for details.');
+                });
+            });
+        });
+    })();
+});
+</script>
+{% endblock %}
